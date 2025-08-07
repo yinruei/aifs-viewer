@@ -1,0 +1,1683 @@
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIFS ensemble forecast 檔案管理系統</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 3em;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2em;
+            margin-bottom: 25px;
+        }
+
+        .system-info {
+            background: rgba(52, 73, 94, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 1em;
+            color: #34495e;
+            border: 1px solid rgba(52, 73, 94, 0.2);
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .panel-title {
+            font-size: 1.6em;
+            font-weight: 700;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title::before {
+            content: "📁";
+            font-size: 1.2em;
+        }
+
+        .control-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #27ae60, #229954);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+        }
+
+        .btn-warning {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(243, 156, 18, 0.3);
+        }
+
+        .file-drop-zone {
+            border: 3px dashed #3498db;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 25px;
+            background: rgba(52, 152, 219, 0.05);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .file-drop-zone:hover,
+        .file-drop-zone.dragover {
+            background: rgba(52, 152, 219, 0.1);
+            border-color: #2980b9;
+        }
+
+        .drop-zone-content {
+            color: #34495e;
+        }
+
+        .drop-zone-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .drop-zone-text {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .drop-zone-hint {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .folders-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .folder-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .folder-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+        }
+
+        .folder-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .folder-card.active {
+            border: 2px solid #3498db;
+            transform: translateY(-2px);
+        }
+
+        .folder-card.active::before {
+            background: linear-gradient(45deg, #27ae60, #229954);
+        }
+
+        .folder-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .folder-name {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #2c3e50;
+            font-family: 'Courier New', monospace;
+        }
+
+        .folder-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-loaded {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+
+        .status-empty {
+            background: #fadbd8;
+            color: #e74c3c;
+        }
+
+        .folder-datetime {
+            font-size: 1.1em;
+            color: #34495e;
+            margin-bottom: 15px;
+        }
+
+        .folder-path {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 15px;
+            word-break: break-all;
+        }
+
+        .folder-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: rgba(52, 152, 219, 0.1);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #2c3e50;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .folder-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.85em;
+            border-radius: 8px;
+            flex: 1;
+        }
+
+        .main-viewer {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .viewer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .viewer-title {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .current-folder-info {
+            background: rgba(52, 152, 219, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-left: 4px solid #3498db;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .filter-group {
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e9ecef;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        .filter-group select:focus, .filter-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .quick-stat {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .quick-stat:hover {
+            transform: translateY(-2px);
+        }
+
+        .quick-stat-number {
+            font-size: 2.5em;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .quick-stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .image-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .image-preview {
+            height: 280px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lazy-image {
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.3s ease;
+        }
+
+        .loading-spinner {
+            font-size: 0.9em;
+            color: #3498db;
+            margin-top: 10px;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transition: opacity 0.3s ease;
+        }
+
+        /* 優化滾動性能 */
+        .image-grid {
+            will-change: scroll-position;
+        }
+
+        .image-card {
+            will-change: transform;
+        }
+
+        /* 減少重繪 */
+        .image-preview {
+            contain: layout style paint;
+        }
+
+        .image-placeholder {
+            color: #666;
+            text-align: center;
+            font-size: 1.1em;
+        }
+
+        .image-placeholder::before {
+            content: "🌡️";
+            font-size: 4em;
+            display: block;
+            margin-bottom: 15px;
+        }
+
+        .image-info {
+            padding: 25px;
+        }
+
+        .image-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        .image-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #34495e;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .no-results {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 1.3em;
+            margin-top: 50px;
+            padding: 60px;
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 15px;
+        }
+
+        .no-selection {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 1.3em;
+            margin-top: 50px;
+            padding: 60px;
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 15px;
+        }
+
+        .hidden-input {
+            display: none;
+        }
+
+        .loading-indicator {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 2% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .close {
+            font-size: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #aaa;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #e74c3c;
+        }
+
+        .image-modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+        .image-modal-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 20px;
+        }
+
+        .image-modal img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+        .image-modal-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 40px;
+            color: white;
+            cursor: pointer;
+            z-index: 2001;
+        }
+
+        @media (max-width: 768px) {
+            .folders-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .filters {
+                grid-template-columns: 1fr;
+            }
+            
+            .image-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .control-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>AIFS ensemble forecast 檔案管理系統</h1>
+            <p class="subtitle">本地端多初始時間氣象預報圖檔管理平台</p>
+            <div class="system-info">
+                <div><strong>檔案類型:</strong> AIFS-ECENS_m[成員]_f[預報時效]_[變數].png</div>
+                <div><strong>預報時效:</strong> f0012, f0024, f0036, ... f0720 (每12小時，最長30天)</div>
+                <div><strong>支援變數:</strong> mslp (海平面氣壓)、t2m (2米溫度)</div>
+                <div><strong>支援格式:</strong> 多個初始時間資料夾</div>
+                <div><strong>最後更新:</strong> <span id="lastUpdateTime">載入中...</span></div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">本地資料夾管理</h2>
+                <div class="control-actions">
+                    <button class="btn btn-primary" onclick="selectFolder()">選擇資料夾</button>
+                    <button class="btn btn-success" onclick="refreshFolders()">重新整理</button>
+                    <button class="btn btn-warning" onclick="clearAllFolders()">清除全部</button>
+                </div>
+            </div>
+
+            <div class="file-drop-zone" id="dropZone">
+                <div class="drop-zone-content">
+                    <span class="drop-zone-icon">📁</span>
+                    <div class="drop-zone-text">拖拽初始時間資料夾到此處</div>
+                    <div class="drop-zone-hint">
+                        或點擊「選擇資料夾」按鈕瀏覽本地檔案<br>
+                        支援包含 AIFS-ECENS_*.png 檔案的資料夾 (每12小時預報時效)
+                    </div>
+                </div>
+            </div>
+
+            <input type="file" id="folderInput" class="hidden-input" webkitdirectory multiple>
+
+            <div class="folders-overview" id="foldersOverview">
+                <!-- 動態生成資料夾卡片 -->
+            </div>
+        </div>
+
+        <div class="main-viewer" id="mainViewer">
+            <div class="viewer-header">
+                <h2 class="viewer-title">檔案瀏覽器</h2>
+                <button class="btn btn-primary" onclick="closeViewer()">返回資料夾列表</button>
+            </div>
+
+            <div class="current-folder-info">
+                <div><strong>當前資料夾:</strong> <span id="currentFolderName"></span></div>
+                <div><strong>初始時間:</strong> <span id="currentFolderTime"></span></div>
+                <div><strong>檔案路徑:</strong> <span id="currentFolderPath"></span></div>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label>氣象變數</label>
+                    <select id="variableFilter">
+                        <option value="">全部變數</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>集合成員</label>
+                    <select id="memberFilter">
+                        <option value="">全部成員</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>預報時效</label>
+                    <select id="forecastFilter">
+                        <option value="">全部時效</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>搜索檔名</label>
+                    <input type="text" id="searchFilter" placeholder="輸入檔名或關鍵字...">
+                </div>
+                <div class="filter-group">
+                    <button class="btn btn-warning" onclick="clearFilters()">清除篩選</button>
+                </div>
+            </div>
+
+            <div class="quick-stats">
+                <div class="quick-stat">
+                    <span class="quick-stat-number" id="totalFiles">0</span>
+                    <span class="quick-stat-label">總檔案數</span>
+                </div>
+                <div class="quick-stat">
+                    <span class="quick-stat-number" id="filteredFiles">0</span>
+                    <span class="quick-stat-label">顯示檔案</span>
+                </div>
+                <div class="quick-stat">
+                    <span class="quick-stat-number" id="variableCount">0</span>
+                    <span class="quick-stat-label">氣象變數</span>
+                </div>
+                <div class="quick-stat">
+                    <span class="quick-stat-number" id="memberCount">0</span>
+                    <span class="quick-stat-label">集合成員</span>
+                </div>
+                <div class="quick-stat">
+                    <span class="quick-stat-number" id="forecastCount">0</span>
+                    <span class="quick-stat-label">預報時效</span>
+                </div>
+            </div>
+
+            <div class="image-grid" id="imageGrid">
+                <!-- 動態生成圖片卡片 -->
+            </div>
+
+            <div class="no-results" id="noResults" style="display: none;">
+                <h3>沒有找到符合條件的檔案</h3>
+                <p>請嘗試調整篩選條件或檢查資料夾內容</p>
+            </div>
+        </div>
+
+        <div class="no-selection" id="noSelection">
+            <h3>歡迎使用 AIFS 集合預報檔案管理系統</h3>
+            <p>請選擇或拖拽包含氣象圖檔的資料夾來開始</p>
+            <p>系統會自動識別以初始時間命名的資料夾 (支援12小時間隔預報)</p>
+        </div>
+
+        <div class="loading-indicator" id="loadingIndicator">
+            <div class="spinner"></div>
+            <p>正在載入檔案...</p>
+        </div>
+    </div>
+
+    <!-- 圖片查看模態框 -->
+    <div id="imageModal" class="image-modal">
+        <span class="image-modal-close" onclick="closeImageModal()">&times;</span>
+        <div class="image-modal-content">
+            <img id="modalImage" src="" alt="Weather Map">
+        </div>
+    </div>
+
+    <script>
+        // 全局變數
+        let folderData = {};
+        let currentFolder = null;
+        let currentFiles = [];
+        let filteredFiles = []; // 當前篩選後的檔案
+        let imageCache = new Map(); // 圖片快取
+        let loadedImages = new Set(); // 已載入的圖片
+        let intersectionObserver = null; // 延遲載入觀察器
+        let virtualScrollContainer = null;
+        let visibleItems = 20; // 初始顯示項目數
+        let itemsPerPage = 10; // 每次載入項目數
+        let currentScrollHandler = null; // 當前的滾動處理器
+
+        // 基本工具函數
+        function updateLastUpdateTime() {
+            document.getElementById('lastUpdateTime').textContent = new Date().toLocaleString('zh-TW');
+        }
+
+        function showLoading() {
+            document.getElementById('loadingIndicator').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingIndicator').style.display = 'none';
+        }
+
+        function updateLoadingProgress(progress) {
+            const loadingText = document.querySelector('#loadingIndicator p');
+            if (loadingText) {
+                loadingText.textContent = `正在載入檔案... ${progress}%`;
+            }
+        }
+
+        // 解析檔案資訊
+        function parseFileInfo(filename) {
+            const match = filename.match(/AIFS-ECENS_m(\d+)_f(\d+)_(\w+)\.png/);
+            if (!match) return null;
+            
+            const [, member, forecastTime, variable] = match;
+            
+            // 限制支援的變數只有 mslp 和 t2m
+            const variableNames = {
+                'mslp': '海平面氣壓',
+                't2m': '2米溫度'
+            };
+            
+            if (!variableNames[variable]) {
+                return null; // 不支援的變數
+            }
+            
+            // 檢查預報時效是否為12小時的倍數 (f0012, f0024, f0036, ...)
+            const forecastHours = parseInt(forecastTime);
+            if (forecastHours % 12 !== 0 || forecastHours > 720) {
+                return null; // 不支援的時效
+            }
+            
+            return {
+                filename,
+                variable,
+                variableName: variableNames[variable],
+                member: `m${member.padStart(2, '0')}`,
+                memberNumber: parseInt(member),
+                initTime: '', // 初始時間從資料夾名稱取得
+                forecastTime: forecastHours,
+                forecastTimeStr: `f${forecastTime.padStart(4, '0')} (+${forecastHours}h)`
+            };
+        }
+
+        // 格式化時間顯示
+        function formatDateTime(timeCode) {
+            const year = timeCode.substring(0, 4);
+            const month = timeCode.substring(4, 6);
+            const day = timeCode.substring(6, 8);
+            const hour = timeCode.substring(8, 10);
+            return `${year}-${month}-${day} ${hour}:00`;
+        }
+
+        // 獲取資料夾名稱（初始時間）
+        function getFolderInitTime(folderPath) {
+            const pathParts = folderPath.split('/');
+            const folderName = pathParts[pathParts.length - 1] || pathParts[pathParts.length - 2];
+            
+            // 檢查是否為10位數的時間格式
+            if (/^\d{10}$/.test(folderName)) {
+                return folderName;
+            }
+            
+            // 從檔案路徑中提取時間
+            const timeMatch = folderPath.match(/(\d{10})/);
+            return timeMatch ? timeMatch[1] : folderName;
+        }
+
+        // 處理檔案選擇 - 優化版本
+        function handleFiles(files) {
+            showLoading();
+            
+            const filesByFolder = {};
+            let processedCount = 0;
+            const totalFiles = files.length;
+            
+            // 分批處理檔案以避免UI阻塞
+            function processBatch(startIndex) {
+                const batchSize = 50; // 每批處理50個檔案
+                const endIndex = Math.min(startIndex + batchSize, totalFiles);
+                
+                for (let i = startIndex; i < endIndex; i++) {
+                    const file = files[i];
+                    if (file.name.match(/AIFS-ECENS_.*\.png$/)) {
+                        const folderPath = file.webkitRelativePath || file.name;
+                        const folderParts = folderPath.split('/');
+                        
+                        if (folderParts.length > 1) {
+                            const folderName = folderParts[0];
+                            const initTime = getFolderInitTime(folderName);
+                            
+                            const fileInfo = parseFileInfo(file.name);
+                            if (fileInfo) {
+                                fileInfo.initTime = initTime;
+                                
+                                if (!filesByFolder[initTime]) {
+                                    filesByFolder[initTime] = {
+                                        files: [],
+                                        folderPath: folderName
+                                    };
+                                }
+                                
+                                filesByFolder[initTime].files.push({
+                                    ...fileInfo,
+                                    file: file,
+                                    size: file.size,
+                                    lastModified: new Date(file.lastModified).toLocaleString('zh-TW'),
+                                    objectUrl: null // 延遲建立 URL
+                                });
+                            }
+                        }
+                    }
+                }
+                
+                processedCount = endIndex;
+                
+                // 更新進度
+                const progress = Math.round((processedCount / totalFiles) * 100);
+                updateLoadingProgress(progress);
+                
+                if (endIndex < totalFiles) {
+                    // 使用 setTimeout 避免阻塞 UI
+                    setTimeout(() => processBatch(endIndex), 10);
+                } else {
+                    // 處理完成
+                    finishFileProcessing(filesByFolder);
+                }
+            }
+            
+            processBatch(0);
+        }
+        
+        function finishFileProcessing(filesByFolder) {
+            // 更新資料夾數據
+            Object.keys(filesByFolder).forEach(initTime => {
+                folderData[initTime] = {
+                    files: filesByFolder[initTime].files,
+                    folderPath: filesByFolder[initTime].folderPath,
+                    lastUpdate: new Date().toISOString()
+                };
+            });
+            
+            hideLoading();
+            renderFolderCards();
+            updateLastUpdateTime();
+        }
+        
+        // 選擇資料夾
+        function selectFolder() {
+            document.getElementById('folderInput').click();
+        }
+
+        // 渲染資料夾卡片
+        function renderFolderCards() {
+            const container = document.getElementById('foldersOverview');
+            const folders = Object.keys(folderData).sort().reverse();
+            
+            if (folders.length === 0) {
+                container.innerHTML = `
+                    <div class="no-results">
+                        <h3>尚未載入任何資料夾</h3>
+                        <p>請選擇或拖拽包含 AIFS-ECENS_*.png 檔案的資料夾</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = folders.map(folder => {
+                const data = folderData[folder];
+                const files = data.files || [];
+                const uniqueVars = new Set(files.map(f => f.variable).filter(Boolean));
+                const uniqueMembers = new Set(files.map(f => f.member).filter(Boolean));
+                const status = files.length > 0 ? 'loaded' : 'empty';
+                
+                return `
+                    <div class="folder-card ${currentFolder === folder ? 'active' : ''}" 
+                         onclick="selectFolderToView('${folder}')">
+                        <div class="folder-header">
+                            <div class="folder-name">${folder}</div>
+                            <div class="folder-status status-${status}">
+                                ${status === 'loaded' ? 'LOADED' : 'EMPTY'}
+                            </div>
+                        </div>
+                        <div class="folder-datetime">${formatDateTime(folder)}</div>
+                        <div class="folder-path">📁 ${data.folderPath || folder}</div>
+                        <div class="folder-stats">
+                            <div class="stat-box">
+                                <span class="stat-number">${files.length}</span>
+                                <div class="stat-label">檔案數</div>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-number">${uniqueVars.size}</span>
+                                <div class="stat-label">變數</div>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-number">${uniqueMembers.size}</span>
+                                <div class="stat-label">成員</div>
+                            </div>
+                        </div>
+                        <div class="folder-actions">
+                            <button class="btn btn-small btn-primary" onclick="event.stopPropagation(); selectFolderToView('${folder}')">
+                                檢視檔案
+                            </button>
+                            <button class="btn btn-small btn-warning" onclick="event.stopPropagation(); removeFolder('${folder}')">
+                                移除
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 選擇資料夾檢視
+        function selectFolderToView(folder) {
+            currentFolder = folder;
+            const data = folderData[folder];
+            
+            if (!data || !data.files || data.files.length === 0) {
+                alert('此資料夾沒有檔案資料');
+                return;
+            }
+            
+            currentFiles = data.files;
+            filteredFiles = [...currentFiles]; // 初始化篩選結果
+            
+            // 更新UI
+            document.getElementById('currentFolderName').textContent = folder;
+            document.getElementById('currentFolderTime').textContent = formatDateTime(folder);
+            document.getElementById('currentFolderPath').textContent = data.folderPath || folder;
+            
+            // 顯示檔案瀏覽器
+            document.getElementById('mainViewer').style.display = 'block';
+            document.getElementById('noSelection').style.display = 'none';
+            
+            // 重新渲染卡片以更新選中狀態
+            renderFolderCards();
+            
+            // 更新篩選器和顯示
+            populateFilters();
+            renderImageCards(filteredFiles);
+            updateStats(filteredFiles);
+        }
+
+        // 關閉檔案瀏覽器
+        function closeViewer() {
+            currentFolder = null;
+            currentFiles = [];
+            document.getElementById('mainViewer').style.display = 'none';
+            document.getElementById('noSelection').style.display = 'block';
+            renderFolderCards();
+        }
+
+        // 填充篩選器
+        function populateFilters() {
+            if (!currentFiles || currentFiles.length === 0) return;
+            
+            const uniqueVariables = [...new Set(currentFiles.map(f => f.variable))].sort();
+            const uniqueMembers = [...new Set(currentFiles.map(f => f.member))].sort((a, b) => {
+                return parseInt(a.substring(1)) - parseInt(b.substring(1));
+            });
+            const uniqueForecastTimes = [...new Set(currentFiles.map(f => f.forecastTime))].sort((a, b) => a - b);
+
+            const variableSelect = document.getElementById('variableFilter');
+            variableSelect.innerHTML = '<option value="">全部變數</option>';
+            uniqueVariables.forEach(variable => {
+                const option = document.createElement('option');
+                option.value = variable;
+                const variableNames = {
+                    'msl': '海平面氣壓',
+                    '2t': '2米溫度'
+                };
+                option.textContent = `${variable} (${variableNames[variable] || variable})`;
+                variableSelect.appendChild(option);
+            });
+
+            const memberSelect = document.getElementById('memberFilter');
+            memberSelect.innerHTML = '<option value="">全部成員</option>';
+            uniqueMembers.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member;
+                option.textContent = `${member} (成員 ${member.substring(1)})`;
+                memberSelect.appendChild(option);
+            });
+
+            const forecastSelect = document.getElementById('forecastFilter');
+            forecastSelect.innerHTML = '<option value="">全部時效</option>';
+            uniqueForecastTimes.forEach(time => {
+                const option = document.createElement('option');
+                option.value = time;
+                const days = Math.floor(time / 24);
+                const hours = time % 24;
+                let timeLabel = `f${time.toString().padStart(3, '0')} (+${time}小時`;
+                if (days > 0) {
+                    timeLabel += ` / ${days}天`;
+                    if (hours > 0) {
+                        timeLabel += `${hours}小時`;
+                    }
+                }
+                timeLabel += ')';
+                option.textContent = timeLabel;
+                forecastSelect.appendChild(option);
+            });
+        }
+
+        // 更新統計資訊
+        function updateStats(filteredFiles) {
+            if (!currentFiles) return;
+            
+            const uniqueVariables = new Set(currentFiles.map(f => f.variable));
+            const uniqueMembers = new Set(currentFiles.map(f => f.member));
+            const uniqueForecastTimes = new Set(currentFiles.map(f => f.forecastTime));
+            
+            document.getElementById('totalFiles').textContent = currentFiles.length;
+            document.getElementById('filteredFiles').textContent = filteredFiles.length;
+            document.getElementById('variableCount').textContent = uniqueVariables.size;
+            document.getElementById('memberCount').textContent = uniqueMembers.size;
+            document.getElementById('forecastCount').textContent = uniqueForecastTimes.size;
+        }
+
+        // 渲染圖片卡片 - 修復篩選版本
+        function renderImageCards(filesToShow) {
+            const grid = document.getElementById('imageGrid');
+            const noResults = document.getElementById('noResults');
+            
+            // 清理之前的滾動監聽器
+            cleanupScrollHandler();
+            
+            if (filesToShow.length === 0) {
+                grid.style.display = 'none';
+                noResults.style.display = 'block';
+                return;
+            }
+            
+            grid.style.display = 'grid';
+            noResults.style.display = 'none';
+            
+            // 清理之前的 URL (僅清理不在當前篩選結果中的)
+            cleanupUnusedUrls(filesToShow);
+            
+            // 初始只顯示前面的項目
+            const initialItems = Math.min(visibleItems, filesToShow.length);
+            renderImageBatch(filesToShow, 0, initialItems, grid, true);
+            
+            // 設定無限滾動 (傳入當前篩選結果)
+            setupInfiniteScroll(filesToShow, grid, initialItems);
+        }
+        
+        function cleanupScrollHandler() {
+            if (currentScrollHandler) {
+                window.removeEventListener('scroll', currentScrollHandler);
+                window.removeEventListener('resize', currentScrollHandler);
+                currentScrollHandler = null;
+            }
+        }
+        
+        function cleanupUnusedUrls(currentFilesToShow) {
+            const currentFilenames = new Set(currentFilesToShow.map(f => f.filename));
+            
+            // 只清理不在當前顯示列表中的圖片快取
+            const imagesToCleanup = [];
+            imageCache.forEach((url, filename) => {
+                if (!currentFilenames.has(filename)) {
+                    imagesToCleanup.push(filename);
+                }
+            });
+            
+            imagesToCleanup.forEach(filename => {
+                const url = imageCache.get(filename);
+                if (url) {
+                    URL.revokeObjectURL(url);
+                    imageCache.delete(filename);
+                    loadedImages.delete(filename);
+                }
+            });
+        }
+        
+        function renderImageBatch(filesToShow, startIndex, endIndex, container, clearContainer = false) {
+            if (clearContainer) {
+                container.innerHTML = '';
+            }
+            
+            const fragment = document.createDocumentFragment();
+            
+            for (let i = startIndex; i < endIndex && i < filesToShow.length; i++) {
+                const file = filesToShow[i];
+                const cardElement = createImageCard(file, i);
+                fragment.appendChild(cardElement);
+            }
+            
+            container.appendChild(fragment);
+            
+            // 設定延遲載入觀察器
+            setupLazyLoading();
+        }
+        
+        function createImageCard(file, index) {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'image-card';
+            cardDiv.setAttribute('data-index', index);
+            
+            cardDiv.innerHTML = `
+                <div class="image-preview">
+                    <div class="image-placeholder lazy-image" data-filename="${file.filename}">
+                        ${file.variableName || file.variable}
+                        <div style="font-size: 0.8em; margin-top: 10px;">
+                            ${file.member} | ${file.forecastTimeStr}
+                        </div>
+                        <div class="loading-spinner" style="display: none;">載入中...</div>
+                    </div>
+                </div>
+                <div class="image-info">
+                    <div class="image-title">${file.filename}</div>
+                    <div class="image-details">
+                        <div class="detail-item">
+                            <span class="detail-label">變數:</span>
+                            <span>${file.variableName || file.variable}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">成員:</span>
+                            <span>${file.member}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">預報時效:</span>
+                            <span>${file.forecastTimeStr}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">檔案大小:</span>
+                            <span>${formatFileSize(file.size)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">修改時間:</span>
+                            <span>${file.lastModified}</span>
+                        </div>
+                    </div>
+                    <div class="file-actions">
+                        <button class="btn btn-small btn-primary" onclick="viewFileOptimized('${file.filename}', ${index})">檢視大圖</button>
+                        <button class="btn btn-small btn-success" onclick="downloadFileOptimized('${file.filename}', ${index})">下載</button>
+                    </div>
+                </div>
+            `;
+            
+            return cardDiv;
+        }
+        
+        // 設定延遲載入
+        function setupLazyLoading() {
+            if (intersectionObserver) {
+                intersectionObserver.disconnect();
+            }
+            
+            const options = {
+                root: null,
+                rootMargin: '50px',
+                threshold: 0.1
+            };
+            
+            intersectionObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const target = entry.target;
+                        loadImageForElement(target);
+                        intersectionObserver.unobserve(target);
+                    }
+                });
+            }, options);
+            
+            // 觀察所有延遲載入的圖片
+            document.querySelectorAll('.lazy-image').forEach(img => {
+                intersectionObserver.observe(img);
+            });
+        }
+        
+        // 載入圖片
+        function loadImageForElement(element) {
+            const filename = element.getAttribute('data-filename');
+            const file = findFileByName(filename);
+            
+            if (!file) return;
+            
+            const spinner = element.querySelector('.loading-spinner');
+            if (spinner) spinner.style.display = 'block';
+            
+            // 檢查快取
+            if (imageCache.has(filename)) {
+                displayImage(element, imageCache.get(filename), filename);
+                return;
+            }
+            
+            // 載入圖片
+            if (file.file && !file.objectUrl) {
+                file.objectUrl = URL.createObjectURL(file.file);
+                imageCache.set(filename, file.objectUrl);
+            }
+            
+            if (file.objectUrl) {
+                // 預載入圖片
+                const img = new Image();
+                img.onload = () => {
+                    displayImage(element, file.objectUrl, filename);
+                };
+                img.onerror = () => {
+                    if (spinner) spinner.style.display = 'none';
+                    element.innerHTML = `
+                        載入失敗
+                        <div style="font-size: 0.8em; margin-top: 10px;">
+                            ${file.member} | ${file.forecastTimeStr}
+                        </div>
+                    `;
+                };
+                img.src = file.objectUrl;
+            }
+        }
+        
+        function displayImage(element, imageUrl, filename) {
+            const spinner = element.querySelector('.loading-spinner');
+            if (spinner) spinner.style.display = 'none';
+            
+            element.innerHTML = `<img src="${imageUrl}" alt="${filename}" onclick="showImageModal('${imageUrl}', '${filename}')" style="cursor: pointer;">`;
+            element.classList.remove('lazy-image');
+            loadedImages.add(filename);
+        }
+        
+        // 設定無限滾動 - 修復版本
+        function setupInfiniteScroll(filesToShow, container, loadedCount) {
+            let isLoading = false;
+            
+            function checkScroll() {
+                if (isLoading || loadedCount >= filesToShow.length) return;
+                
+                const scrollPosition = window.innerHeight + window.scrollY;
+                const threshold = document.body.offsetHeight - 1000;
+                
+                if (scrollPosition >= threshold) {
+                    isLoading = true;
+                    
+                    const nextBatch = Math.min(itemsPerPage, filesToShow.length - loadedCount);
+                    renderImageBatch(filesToShow, loadedCount, loadedCount + nextBatch, container, false);
+                    loadedCount += nextBatch;
+                    
+                    setTimeout(() => {
+                        isLoading = false;
+                    }, 100);
+                }
+            }
+            
+            // 保存當前的滾動處理器引用
+            currentScrollHandler = checkScroll;
+            
+            window.addEventListener('scroll', checkScroll, { passive: true });
+            window.addEventListener('resize', checkScroll, { passive: true });
+        }
+        
+        // 輔助函數
+        function findFileByName(filename) {
+            // 優先從篩選結果中查找，然後從所有檔案中查找
+            return filteredFiles.find(file => file.filename === filename) || 
+                   currentFiles.find(file => file.filename === filename);
+        }
+        
+        function cleanupObjectUrls() {
+            // 清理不再使用的 Object URLs (保留在當前篩選結果中的)
+            const currentFilenames = new Set(filteredFiles.map(f => f.filename));
+            const urlsToCleanup = [];
+            
+            imageCache.forEach((url, filename) => {
+                if (!currentFilenames.has(filename)) {
+                    urlsToCleanup.push(filename);
+                }
+            });
+            
+            urlsToCleanup.forEach(filename => {
+                const url = imageCache.get(filename);
+                if (url) {
+                    URL.revokeObjectURL(url);
+                    imageCache.delete(filename);
+                    loadedImages.delete(filename);
+                }
+            });
+        }
+        
+        // 優化的檔案操作
+        function viewFileOptimized(filename, index) {
+            const file = findFileByName(filename);
+            if (file && file.objectUrl) {
+                showImageModal(file.objectUrl, filename);
+            } else if (file) {
+                // 動態載入
+                if (!file.objectUrl) {
+                    file.objectUrl = URL.createObjectURL(file.file);
+                    imageCache.set(filename, file.objectUrl);
+                }
+                showImageModal(file.objectUrl, filename);
+            }
+        }
+        
+        function downloadFileOptimized(filename, index) {
+            const file = findFileByName(filename);
+            if (file) {
+                if (!file.objectUrl) {
+                    file.objectUrl = URL.createObjectURL(file.file);
+                }
+                const link = document.createElement('a');
+                link.href = file.objectUrl;
+                link.download = filename;
+                link.click();
+            }
+        }
+
+        // 格式化檔案大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 篩選功能 - 修復版本
+        let filterTimeout = null;
+        function filterFiles() {
+            if (!currentFiles || currentFiles.length === 0) return;
+            
+            // 防抖處理
+            if (filterTimeout) {
+                clearTimeout(filterTimeout);
+            }
+            
+            filterTimeout = setTimeout(() => {
+                const variableFilter = document.getElementById('variableFilter').value;
+                const memberFilter = document.getElementById('memberFilter').value;
+                const forecastFilter = document.getElementById('forecastFilter').value;
+                const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+
+                // 執行篩選
+                filteredFiles = currentFiles.filter(file => {
+                    return (!variableFilter || file.variable === variableFilter) &&
+                           (!memberFilter || file.member === memberFilter) &&
+                           (!forecastFilter || file.forecastTime === parseInt(forecastFilter)) &&
+                           (!searchFilter || file.filename.toLowerCase().includes(searchFilter));
+                });
+
+                // 重新渲染
+                renderImageCards(filteredFiles);
+                updateStats(filteredFiles);
+            }, 300);
+        }
+
+        // 清除篩選 - 修復版本
+        function clearFilters() {
+            document.getElementById('variableFilter').value = '';
+            document.getElementById('memberFilter').value = '';
+            document.getElementById('forecastFilter').value = '';
+            document.getElementById('searchFilter').value = '';
+            
+            if (currentFiles) {
+                filteredFiles = [...currentFiles]; // 重置篩選結果
+                renderImageCards(filteredFiles);
+                updateStats(filteredFiles);
+            }
+        }
+
+        // 清除篩選
+        function clearFilters() {
+            document.getElementById('variableFilter').value = '';
+            document.getElementById('memberFilter').value = '';
+            document.getElementById('forecastFilter').value = '';
+            document.getElementById('searchFilter').value = '';
+            
+            if (currentFiles) {
+                filteredFiles = [...currentFiles]; // 重置篩選結果
+                renderImageCards(filteredFiles);
+                updateStats(filteredFiles);
+            }
+        }
+
+        // 檔案操作
+        function viewFile(filename, imageUrl) {
+            if (imageUrl) {
+                showImageModal(imageUrl, filename);
+            } else {
+                alert(`檢視檔案: ${filename}`);
+            }
+        }
+
+        function downloadFile(filename, imageUrl) {
+            if (imageUrl) {
+                const link = document.createElement('a');
+                link.href = imageUrl;
+                link.download = filename;
+                link.click();
+            } else {
+                alert(`下載檔案: ${filename}`);
+            }
+        }
+
+        // 圖片模態框
+        function showImageModal(imageUrl, filename) {
+            const modal = document.getElementById('imageModal');
+            const modalImage = document.getElementById('modalImage');
+            modalImage.src = imageUrl;
+            modalImage.alt = filename;
+            modal.style.display = 'block';
+        }
+
+        function closeImageModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+
+        // 資料夾管理 - 增加記憶體清理
+        function removeFolder(folder) {
+            if (confirm(`確定要移除資料夾 ${folder} 嗎？`)) {
+                // 清理相關的圖片快取
+                if (folderData[folder] && folderData[folder].files) {
+                    folderData[folder].files.forEach(file => {
+                        if (file.objectUrl) {
+                            URL.revokeObjectURL(file.objectUrl);
+                        }
+                        imageCache.delete(file.filename);
+                        loadedImages.delete(file.filename);
+                    });
+                }
+                
+                delete folderData[folder];
+                if (currentFolder === folder) {
+                    closeViewer();
+                }
+                renderFolderCards();
+                updateLastUpdateTime();
+            }
+        }
+
+        function clearAllFolders() {
+            if (confirm('確定要清除所有資料夾嗎？')) {
+                // 清理所有快取
+                imageCache.forEach(url => URL.revokeObjectURL(url));
+                imageCache.clear();
+                loadedImages.clear();
+                
+                folderData = {};
+                closeViewer();
+                renderFolderCards();
+                updateLastUpdateTime();
+            }
+        }
+        
+        // 關閉檔案瀏覽器 - 增加清理
+        function closeViewer() {
+            // 清理滾動事件監聽器
+            cleanupScrollHandler();
+            
+            // 清理觀察器
+            if (intersectionObserver) {
+                intersectionObserver.disconnect();
+                intersectionObserver = null;
+            }
+            
+            currentFolder = null;
+            currentFiles = [];
+            filteredFiles = [];
+            document.getElementById('mainViewer').style.display = 'none';
+            document.getElementById('noSelection').style.display = 'block';
+            renderFolderCards();
+        }
+
+        // 拖拽功能
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            
+            dropZone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                
+                const items = e.dataTransfer.items;
+                const files = [];
+                
+                for (let i = 0; i < items.length; i++) {
+                    const item = items[i];
+                    if (item.kind === 'file') {
+                        const entry = item.webkitGetAsEntry();
+                        if (entry && entry.isDirectory) {
+                            traverseDirectory(entry, files);
+                        }
+                    }
+                }
+                
+                if (files.length > 0) {
+                    setTimeout(() => handleFiles(files), 100);
+                }
+            });
+            
+            dropZone.addEventListener('click', selectFolder);
+        }
+
+        function traverseDirectory(entry, files) {
+            if (entry.isFile) {
+                entry.file(file => {
+                    if (file.name.match(/AIFS-ECENS_.*\.png$/)) {
+                        files.push(file);
+                    }
+                });
+            } else if (entry.isDirectory) {
+                const reader = entry.createReader();
+                reader.readEntries(entries => {
+                    entries.forEach(subEntry => {
+                        traverseDirectory(subEntry, files);
+                    });
+                });
+            }
+        }
+
+        // 初始化
+        function init() {
+            updateLastUpdateTime();
+            renderFolderCards();
+            
+            // 設定檔案輸入事件
+            document.getElementById('folderInput').addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+            
+            // 設定篩選器事件 - 使用防抖
+            document.getElementById('variableFilter').addEventListener('change', filterFiles);
+            document.getElementById('memberFilter').addEventListener('change', filterFiles);
+            document.getElementById('forecastFilter').addEventListener('change', filterFiles);
+            document.getElementById('searchFilter').addEventListener('input', filterFiles);
+            
+            // 設定拖拽功能
+            setupDragAndDrop();
+            
+            // 模態框事件
+            window.onclick = function(event) {
+                const imageModal = document.getElementById('imageModal');
+                if (event.target === imageModal) {
+                    closeImageModal();
+                }
+            };
+        }
+
+            // 頁面載入完成後初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
